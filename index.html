@@ -39,7 +39,7 @@ body,.panel,.btn,.field input,.field select,.adjust{transition:background .25s,c
 <section class="panel">
 <div class="panelhead"><h2>01 / The booth</h2><span class="step">CAPTURE STUDIO</span></div>
 <div class="camera" id="cam"><video id="video" autoplay playsinline muted></video><div class="placeholder" id="placeholder">▣<strong>Ready when you are.</strong>Start your camera or upload photos to begin.</div><div class="guide" id="guide"><i></i></div><div class="live" id="live">● LIVE VIEW</div><div class="flash" id="flash"></div><div class="cd" id="cd"><b id="cdn"></b></div></div>
-<div class="controls"><button class="btn dark" id="start">◎ Start camera</button><button class="btn primary" id="capture" disabled>Take photo</button><button class="btn primary" id="abtn" disabled>▶ Auto booth</button><select class="btn" id="timer" aria-label="Countdown seconds"><option value="3">3s timer</option><option value="5">5s timer</option><option value="10">10s timer</option></select><button class="btn sel" id="fbtn" type="button">⚡ Flash: On</button><button class="btn" id="flip" disabled>⇄ Front / Back</button><button class="btn sel" id="gbtn">⌖ Center guide</button><label class="btn filelabel">↑ Upload photos<input id="upload" type="file" accept="image/*" multiple></label><button class="btn" id="stop" disabled>Stop camera</button></div>
+<div class="controls"><button class="btn dark" id="start">◎ Start camera</button><button class="btn primary" id="capture" disabled>Take photo</button><button class="btn primary" id="abtn" disabled>▶ Auto booth</button><select class="btn" id="timer" aria-label="Countdown seconds"><option value="3">3s timer</option><option value="5">5s timer</option><option value="10">10s timer</option></select><button class="btn" id="fbtn" type="button">⚡ Flash: Off</button><button class="btn" id="flip" disabled>⇄ Front / Back</button><button class="btn sel" id="gbtn">⌖ Center guide</button><label class="btn filelabel">↑ Upload photos<input id="upload" type="file" accept="image/*" multiple></label><button class="btn" id="stop" disabled>Stop camera</button></div>
 <p class="hint">Camera access requires HTTPS or localhost. Photos stay in your browser and are not uploaded to a server. The center guide helps you line up your face in the middle of the frame.</p>
 <div class="panelhead" style="margin-top:22px"><h2>Snapshots</h2><span class="step" id="cnt">0 / 4 PHOTOS</span></div>
 <div class="field" style="max-width:220px"><label for="num">Photos per print</label><select id="num"><option value="4">4 photos</option><option value="8">8 photos</option></select></div>
@@ -58,7 +58,7 @@ body,.panel,.btn,.field input,.field select,.adjust{transition:background .25s,c
 <div class="settings">
 <div class="field"><label for="layout">Photo layout</label><select id="layout"><option value="strip">Classic photo strip</option><option value="film">Film reel strip</option><option value="double">Double strip</option><option value="grid">Square grid</option><option value="wide">Wide row</option><option value="postcard">Postcard stack</option><option value="polaroid">Polaroid scatter</option><option value="hero">Hero + mini shots</option></select></div>
 <div class="field"><label for="theme">Frame style (<span id="tcount"></span> designs)</label><select id="theme"></select></div>
-<div class="field"><label for="caption">Caption</label><input id="caption" maxlength="32" placeholder="best day ever"></div>
+<div class="field"><label for="caption">Caption</label><input id="caption" maxlength="32" placeholder="best day ever"></div><div class="field"><label for="lang">Language on strip</label><select id="lang"><option value="en">English</option><option value="fil">Filipino</option><option value="ceb">Cebuano</option><option value="hil">Hiligaynon</option><option value="es">Español</option><option value="fr">Français</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option></select></div>
 
 
 </div>
@@ -74,7 +74,7 @@ body,.panel,.btn,.field input,.field select,.adjust{transition:background .25s,c
 <script>
 (()=>{
 const $=id=>document.getElementById(id),video=$('video'),photos=[];
-let stream=null,artwork=null,facing='user',sel=-1,manual=false,lastMin='',raf=0,max=4,ratio=4/3,auto=false,ac=null,flashOn=true,torchOn=false;
+let stream=null,artwork=null,facing='user',sel=-1,manual=false,lastMin='',raf=0,max=4,ratio=4/3,auto=false,ac=null,flashOn=false,torchOn=false;
 
 /* ---------- 56 frame styles: [name,bg,ink,accent,pattern] ---------- */
 const A=['Sunday','Cherry','Midnight','Soft','Peach','Ocean','Lilac','Golden','Mocha','Neon','Cotton','Forest','Sunset','Berry','Mint','Ivory','Coral','Slate','Rose','Lemon','Denim'];
@@ -90,7 +90,18 @@ themes.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.text
 $('tcount').textContent=themes.length;
 
 /* ---------- date/time: always automatic (current time) ---------- */
-const fmt=()=>new Date().toLocaleString(undefined,{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'});
+const LANGS={
+en:{loc:'en',c:'little moments, forever',x:'Merry Christmas!',f:'A KEEPSAKE FROM YOUR FLASHFRAME BOOTH',m:'MADE WITH LOVE'},
+fil:{loc:'fil',c:'maliliit na sandali, magpakailanman',x:'Maligayang Pasko!',f:'ALAALA MULA SA IYONG FLASHFRAME BOOTH'},
+ceb:{loc:'fil',c:'gagmay nga higayon, hangtod sa kahangtoran',x:'Malipayong Pasko!',f:'HINUMDOMANAN GIKAN SA IMONG FLASHFRAME BOOTH'},
+hil:{loc:'fil',c:'gamay nga mga tinion, tubtob sa kadayon',x:'Malipayon nga Pasko!',f:'HINUMDUM-AN HALIN SA IMO FLASHFRAME BOOTH'},
+es:{loc:'es',c:'pequeños momentos, para siempre',x:'¡Feliz Navidad!',f:'UN RECUERDO DE TU CABINA FLASHFRAME'},
+fr:{loc:'fr',c:'petits moments, pour toujours',x:'Joyeux Noël !',f:'UN SOUVENIR DE VOTRE CABINE FLASHFRAME'},
+ja:{loc:'ja',c:'ささやかな瞬間を、ずっと',x:'メリークリスマス！',f:'FLASHFRAME フォトブースの思い出'},
+ko:{loc:'ko',c:'작은 순간들, 영원히',x:'메리 크리스마스!',f:'FLASHFRAME 포토부스의 추억'},
+zh:{loc:'zh',c:'小小瞬间，永远珍藏',x:'圣诞快乐！',f:'来自 FLASHFRAME 照相亭的纪念'}};
+const LG=()=>LANGS[$('lang').value]||LANGS.en;
+const fmt=()=>{const o={year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'};try{return new Date().toLocaleString(LG().loc,o)}catch(e){return new Date().toLocaleString(undefined,o)}};
 lastMin=fmt();setInterval(()=>{const n=fmt();if(n!==lastMin){lastMin=n;sched()}},1000);
 
 function setMode(m,save){document.documentElement.dataset.mode=m;$('mode').textContent=m==='dark'?'☀ Light mode':'☾ Dark mode';document.querySelector('meta[name=theme-color]').content=m==='dark'?'#171312':'#f5eee5';if(save)try{localStorage.setItem('ff-mode',m)}catch(e){}}
@@ -106,7 +117,11 @@ $('start').onclick=start;$('stop').onclick=stop;
 async function fire(){const f=$('fs');f.style.transition='none';f.style.opacity=1;const tr=stream&&stream.getVideoTracks()[0];try{if(tr&&tr.getCapabilities&&tr.getCapabilities().torch){await tr.applyConstraints({advanced:[{torch:true}]});torchOn=true}}catch(e){}await new Promise(r=>setTimeout(r,340))}
 function unfire(){setTimeout(()=>{const f=$('fs');f.style.transition='opacity .25s';f.style.opacity=0},120);const tr=stream&&stream.getVideoTracks()[0];if(torchOn&&tr){torchOn=false;tr.applyConstraints({advanced:[{torch:false}]}).catch(()=>{})}}
 $('fbtn').onclick=()=>{flashOn=!flashOn;$('fbtn').classList.toggle('sel',flashOn);$('fbtn').textContent='⚡ Flash: '+(flashOn?'On':'Off')};
-async function shoot(){if(!video.videoWidth)return;if(flashOn)await fire();const vw=video.videoWidth,vh=video.videoHeight;let sw=vw,sh=vw/ratio;if(sh>vh){sh=vh;sw=vh*ratio}const c=document.createElement('canvas');c.width=Math.round(sw);c.height=Math.round(sh);const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,c.width,c.height);const f=$('flash');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),60);add(c.toDataURL('image/jpeg',.92));if(flashOn)unfire()}
+async function shoot(){if(!video.videoWidth)return;if(flashOn)await fire();const vw=video.videoWidth,vh=video.videoHeight;let sw=vw,sh=vw/ratio;if(sh>vh){sh=vh;sw=vh*ratio}let sx=(vw-sw)/2,sy=(vh-sh)/2;
+/* crop exactly the part of the camera frame that is visible in the camera box (what you see = what you get) */
+const cr=$('cam').getBoundingClientRect(),vr=video.getBoundingClientRect(),k=Math.max(vr.width/vw,vr.height/vh);
+if(cr.width>0&&vr.width>0&&isFinite(k)){const w2=cr.width/k,h2=cr.height/k;if(w2<=vw+1&&h2<=vh+1){const ox=cr.left-(vr.left+(vr.width-vw*k)/2),oy=cr.top-(vr.top+(vr.height-vh*k)/2);sw=Math.min(w2,vw);sh=Math.min(h2,vh);sx=Math.max(0,Math.min(facing==='user'?vw-(ox/k+w2):ox/k,vw-sw));sy=Math.max(0,Math.min(oy/k,vh-sh))}}
+const c=document.createElement('canvas');c.width=Math.round(sw);c.height=Math.round(sh);const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(video,sx,sy,sw,sh,0,0,c.width,c.height);const f=$('flash');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),60);add(c.toDataURL('image/jpeg',.92));if(flashOn)unfire()}
 $('capture').onclick=shoot;
 $('upload').onchange=e=>{[...e.target.files].forEach(f=>{if(f.type.startsWith('image/')){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(f)}});e.target.value=''};
 
@@ -156,9 +171,9 @@ function design(){raf=0;if(!photos.length){$('previewwrap').innerHTML='<div clas
  ctx.textAlign='center';ctx.strokeStyle=accent;if(pat==3){ctx.lineWidth=5;ctx.strokeRect(24,24,W-48,H-48)}if(pat==4){ctx.lineWidth=2;ctx.strokeRect(14,14,W-28,H-28);ctx.lineWidth=4;ctx.strokeRect(30,30,W-60,H-60)}
  if(mode==='film'){const l=L[0],bw=l.w+90,bx=(W-bw)/2;ctx.fillStyle='#141110';ctx.fillRect(bx,hd(),bw,H-hd()-110);ctx.fillStyle=bg;for(let y=hd()+14;y<H-130;y+=34){ctx.fillRect(bx+14,y,16,20);ctx.fillRect(bx+bw-30,y,16,20)}}
  function hd(){return 150}
- ctx.textAlign='center';ctx.fillStyle=ink;ctx.font='bold 34px Georgia';ctx.fillText(ti<XN?'🎄 FLASHFRAME 🎄':'FLASHFRAME',W/2,75);ctx.fillStyle=accent;ctx.font='italic 25px Georgia';{const t=caption||(ti<XN?'Merry Christmas!':'little moments, forever');ctx.fillText(t,W/2,120)};
+ ctx.textAlign='center';ctx.fillStyle=ink;ctx.font='bold 34px Georgia';ctx.fillText(ti<XN?'🎄 FLASHFRAME 🎄':'FLASHFRAME',W/2,75);ctx.fillStyle=accent;ctx.font='italic 25px Georgia';{const t=caption||(ti<XN?LG().x:LG().c);ctx.fillText(t,W/2,120)};
  L.forEach((l,i)=>{ctx.save();ctx.translate(l.x+l.w/2,l.y+l.h/2);ctx.rotate(l.r);if(l.r||mode==='polaroid'){ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=14;ctx.shadowOffsetY=4}ctx.fillStyle='#fff';ctx.fillRect(-l.w/2-12,-l.h/2-12,l.w+24,l.h+24+l.bt);ctx.shadowColor='transparent';draw(ctx,photos[i],-l.w/2,-l.h/2,l.w,l.h);ctx.restore()});
- ctx.fillStyle=ink;ctx.font='18px Arial';{const t=fmt();ctx.fillText(t,W/2,H-75)};ctx.fillStyle=accent;ctx.font='13px Arial';ctx.fillText('A KEEPSAKE FROM YOUR FLASHFRAME BOOTH',W/2,H-43);
+ ctx.fillStyle=ink;ctx.font='18px Arial';{const t=fmt();ctx.fillText(t,W/2,H-75)};ctx.fillStyle=accent;ctx.font='13px Arial';ctx.fillText(LG().f,W/2,H-43);
  artwork=c;$('previewwrap').innerHTML='';$('previewwrap').append(c);$('pdf').disabled=$('png').disabled=false}
 function sched(){if(!raf)raf=requestAnimationFrame(design)}
 
@@ -174,7 +189,7 @@ async function runAuto(){if(auto){auto=false;return}if(!stream)return;auto=true;
  const done=photos.length>=max;$('cd').style.display='none';$('abtn').textContent='▶ Auto booth';if(stream)$('capture').disabled=false;say(done?'Auto booth finished! Tap a snapshot to fine-tune it.':'Auto booth cancelled.');auto=false}
 $('abtn').onclick=runAuto;
 $('clear').onclick=()=>{photos.length=0;sel=-1;artwork=null;stop();render();say('Session cleared.')};
-['theme','layout','caption'].forEach(id=>$(id).addEventListener('input',sched));$('layout').addEventListener('input',render);
+['theme','layout','caption','lang'].forEach(id=>$(id).addEventListener('input',sched));$('lang').addEventListener('input',()=>{lastMin=fmt()});$('layout').addEventListener('input',render);
 window.addEventListener('beforeunload',stop);render();
 })();
 </script></body></html>
