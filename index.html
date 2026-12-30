@@ -409,7 +409,10 @@ $('vbtn').onclick=async()=>{if(!artwork||printing)return;vclear();const me=vjob,
   rec.stop();await stopped;if(ac)ac.close();if(me!==vjob)return;
   vurl=URL.createObjectURL(new Blob(parts,{type}));const v=document.createElement('video');v.src=vurl;v.controls=v.playsInline=true;
   const a=document.createElement('a');a.className='btn primary';a.href=vurl;a.download='flashframe-strip.'+(type.includes('mp4')?'mp4':'webm');a.textContent='↓ DOWNLOAD VIDEO';
-  $('vout').replaceChildren(v,a);$('vmsg').textContent='Your video is ready.';$('vbtn').disabled=$('vlen').disabled=false}
+  $('vout').replaceChildren(v,a);
+  const mime=type.split(';')[0],file=window.File?new File([new Blob(parts,{type:mime})],a.download,{type:mime}):null;
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){const sb=document.createElement('button');sb.type='button';sb.className='btn';sb.textContent='📲 SAVE TO PHONE / SHARE';sb.onclick=()=>navigator.share({files:[file]}).catch(()=>{});$('vout').append(' ',sb)}
+  a.click();$('vmsg').textContent='Your video is ready. If it did not download by itself, tap Download Video.';$('vbtn').disabled=$('vlen').disabled=false}
  catch(e){vclear();$('vmsg').textContent='The video could not be made on this device.'}};
 
 /* ---------- export ---------- */
