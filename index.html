@@ -370,7 +370,13 @@ $('genbtn').onclick=$('gagain').onclick=generate;
 /* ---------- strip video (recorded in the browser) ---------- */
 let vurl='',vjob=0;
 function vclear(){vjob++;if(vurl)URL.revokeObjectURL(vurl);vurl='';$('vout').replaceChildren();$('vmsg').textContent='';$('vbtn').disabled=false}
+function videoSound(ac){const out=ac.createMediaStreamDestination(),t0=ac.currentTime+.05;
+ const tone=(type,f,at,len,vol)=>{const o=ac.createOscillator(),g=ac.createGain(),a=t0+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(vol,a+.02);g.gain.exponentialRampToValueAtTime(.001,a+len);o.connect(g).connect(out);o.start(a);o.stop(a+len+.05)};
+ photos.forEach((_,i)=>tone('sine',520+i*60,i*.1+.1,.25,.2));
+ for(let t=1.8;t<7;t+=.11){tone('sawtooth',95,t,.13,.12);tone('square',1400,t,.03,.04)}
+ [523,659,784,1047].forEach((f,i)=>tone('triangle',f,7+i*.14,1.2,.25));return out.stream}
 $('vbtn').onclick=async()=>{if(!artwork||printing)return;vclear();const me=vjob;
+ const AC=window.AudioContext||window.webkitAudioContext,ac=AC?new AC():null;if(ac)ac.resume();
  const c=newC(720,960),x=c.getContext('2d');
  if(!window.MediaRecorder||!c.captureStream){$('vmsg').textContent='This browser cannot record video. Try the latest Chrome or Safari.';return}
  const art=newC(artwork.width,artwork.height);art.getContext('2d').drawImage(artwork,0,0);
@@ -393,13 +399,14 @@ $('vbtn').onclick=async()=>{if(!artwork||printing)return;vclear();const me=vjob;
    const sh=(t-7)/1.1;if(sh>0&&sh<1){x.beginPath();x.rect(L,Y,w,h);x.clip();const X=L-200+sh*(w+400);x.fillStyle=grad(X-90,0,X+90,0,'rgba(255,255,255,0)','rgba(255,255,255,.55)','rgba(255,255,255,0)');x.fillRect(L,Y,w,h)}x.restore()}
   box(60,852,600,14,7,'#2a3150');if(u>0)box(60,852,Math.max(14,600*u),14,7,grad(60,0,660,0,'#00E5FF','#D4AF37'));
   x.textAlign='center';x.fillStyle='#F2F7FF';x.font='bold 26px Arial';x.fillText(u===0?'PREPARING YOUR MEMORIES...':u<1?'PRINTING YOUR PHOTO STRIP':'',360,912)};
- try{const type=['video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+ try{const type=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
   frame(0);$('vout').append(c);$('vbtn').disabled=true;$('vmsg').textContent='Recording your video, keep this page open…';
-  const rec=new MediaRecorder(c.captureStream(30),{mimeType:type,videoBitsPerSecond:5e6}),parts=[];
+  const stream2=c.captureStream(30);if(ac)videoSound(ac).getAudioTracks().forEach(tr=>stream2.addTrack(tr));
+  const rec=new MediaRecorder(stream2,{mimeType:type,videoBitsPerSecond:5e6}),parts=[];
   rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};const stopped=new Promise(r=>rec.onstop=r);rec.start();
   const t0=performance.now();let t=0;while(t<9&&me===vjob){await new Promise(requestAnimationFrame);t=(performance.now()-t0)/1000;frame(t)}
-  rec.stop();await stopped;if(me!==vjob)return;
-  vurl=URL.createObjectURL(new Blob(parts,{type}));const v=document.createElement('video');v.src=vurl;v.controls=v.muted=v.playsInline=true;
+  rec.stop();await stopped;if(ac)ac.close();if(me!==vjob)return;
+  vurl=URL.createObjectURL(new Blob(parts,{type}));const v=document.createElement('video');v.src=vurl;v.controls=v.playsInline=true;
   const a=document.createElement('a');a.className='btn primary';a.href=vurl;a.download='flashframe-strip.'+(type.includes('mp4')?'mp4':'webm');a.textContent='↓ DOWNLOAD VIDEO';
   $('vout').replaceChildren(v,a);$('vmsg').textContent='Your video is ready.';$('vbtn').disabled=false}
  catch(e){vclear();$('vmsg').textContent='The video could not be made on this device.'}};
